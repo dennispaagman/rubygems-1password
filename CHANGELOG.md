@@ -16,5 +16,5 @@ adheres to [Semantic Versioning](https://semver.org/).
   environment variable overrides.
 - Migration guide: revoke existing credentials and sign in again to store new ones in 1Password.
 
-[Unreleased]: https://github.com/dennispaagman/rubygems-credential-store-1password/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/dennispaagman/rubygems-credential-store-1password/releases/tag/v0.1.0
+[Unreleased]: https://github.com/dennispaagman/rubygems-1password/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/dennispaagman/rubygems-1password/releases/tag/v0.1.0

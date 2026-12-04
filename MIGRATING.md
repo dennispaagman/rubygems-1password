@@ -11,7 +11,7 @@ You need RubyGems 4.1 or newer, the gem, and a signed-in `op`:
 
 ```sh
 gem update --system
-gem install rubygems-credential-store-1password
+gem install rubygems-1password
 op whoami
 ```
 

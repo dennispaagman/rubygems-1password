@@ -3,14 +3,14 @@
 require_relative "lib/rubygems/credential_store/one_password/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "rubygems-credential-store-1password"
+  spec.name = "rubygems-1password"
   spec.version = Gem::CredentialStore::OnePasswordBackend::VERSION
   spec.authors = ["Dennis Paagman"]
 
   spec.summary = "1Password backend for the RubyGems credential store"
   spec.description = "Keeps RubyGems and Bundler credentials in 1Password, via the 1Password CLI, " \
                      "when credential_store is set to 1password."
-  spec.homepage = "https://github.com/dennispaagman/rubygems-credential-store-1password"
+  spec.homepage = "https://github.com/dennispaagman/rubygems-1password"
   spec.license = "MIT"
 
   spec.required_ruby_version = ">= 3.2"
