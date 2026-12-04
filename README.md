@@ -80,20 +80,36 @@ Settings can go in `~/.gemrc` or in the environment. The environment wins.
 :credential_store_1password_service_account_token_file: ~/.config/op/rubygems-token
 ```
 
-| `~/.gemrc` key | Environment variable | Effect |
-| -------------- | -------------------- | ------ |
-| `:credential_store_1password_vault:` | `RUBYGEMS_1PASSWORD_VAULT` | Vault to use. If unset, lookups search every vault and new items go to `op`'s default vault. Required with a service account. |
-| `:credential_store_1password_service_account_token_file:` | `OP_SERVICE_ACCOUNT_TOKEN` (the token itself) | Use a [service account](https://developer.1password.com/docs/service-accounts/) instead of your signed-in account. |
-| – | `OP_ACCOUNT` | Read by `op` itself; picks the account when you're signed in to several. |
+If `op` is missing, signed out or the prompt is declined, RubyGems warns and
+falls back to the credentials file.
 
-The service account setting in `~/.gemrc` is the path of a file that holds
-the token, not the token itself. `gem env` prints every `~/.gemrc` setting, so
+### Vault
+
+- `~/.gemrc`: `:credential_store_1password_vault:`
+- Environment: `RUBYGEMS_1PASSWORD_VAULT`
+
+The vault to use. If unset, lookups search every vault and new items go to
+`op`'s default vault. Required with a service account.
+
+### Service account
+
+- `~/.gemrc`: `:credential_store_1password_service_account_token_file:`
+- Environment: `OP_SERVICE_ACCOUNT_TOKEN` (the token itself)
+
+Use a [service account](https://developer.1password.com/docs/service-accounts/)
+instead of your signed-in account.
+
+The `~/.gemrc` setting is the path of a file that holds the token, not the
+token itself. `gem env` prints every `~/.gemrc` setting, so
 a token stored there would leak into anything that output is pasted into. Keep
 the file readable only by you (`chmod 600`). The token goes to `op` in its
 environment, never as a command argument.
 
-If `op` is missing, signed out or the prompt is declined, RubyGems warns and
-falls back to the credentials file.
+### Account
+
+- Environment: `OP_ACCOUNT`
+
+Read by `op` itself; picks the account when you're signed in to several.
 
 ## Development
 
