@@ -77,7 +77,6 @@ Settings can go in `~/.gemrc` or in the environment. The environment wins.
 ```yaml
 :credential_store: 1password
 :credential_store_1password_vault: Dev Tools
-:credential_store_1password_service_account_token_file: ~/.config/op/rubygems-token
 ```
 
 If `op` is missing, signed out or the prompt is declined, RubyGems warns and
@@ -93,17 +92,11 @@ The vault to use. If unset, lookups search every vault and new items go to
 
 ### Service account
 
-- `~/.gemrc`: `:credential_store_1password_service_account_token_file:`
-- Environment: `OP_SERVICE_ACCOUNT_TOKEN` (the token itself)
+- Environment: `OP_SERVICE_ACCOUNT_TOKEN`
 
-Use a [service account](https://developer.1password.com/docs/service-accounts/)
-instead of your signed-in account.
-
-The `~/.gemrc` setting is the path of a file that holds the token, not the
-token itself. `gem env` prints every `~/.gemrc` setting, so
-a token stored there would leak into anything that output is pasted into. Keep
-the file readable only by you (`chmod 600`). The token goes to `op` in its
-environment, never as a command argument.
+For CI and servers without the 1Password app, set this from your CI secrets to
+use a [service account](https://developer.1password.com/docs/service-accounts/).
+`op` reads it itself. Set a vault too, since service accounts require one.
 
 ### Account
 

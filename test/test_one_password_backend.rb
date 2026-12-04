@@ -171,43 +171,11 @@ class TestOnePasswordBackend < FakeOpTest
     assert_equal "Work", items.first.dig("vault", "name")
   end
 
-  def test_service_account_token_file_from_gemrc
-    token_file = File.join(@dir, "token")
-    File.write(token_file, "ops_token123\n")
-    gemrc(:credential_store_1password_service_account_token_file, token_file)
-    backend.set("rubygems", HOST, "a")
-
-    assert(op_log.all? { |entry| entry["token"] == "ops_token123" })
-    refute(op_calls.flatten.any? { |arg| arg.include?("ops_token123") })
-  end
-
-  def test_service_account_token_environment_wins_over_gemrc
-    gemrc(:credential_store_1password_service_account_token_file, File.join(@dir, "missing"))
+  def test_service_account_token_from_environment_reaches_op
     ENV["OP_SERVICE_ACCOUNT_TOKEN"] = "ops_from_env"
     backend.list("rubygems")
 
     assert_equal "ops_from_env", op_log.first["token"]
-  end
-
-  def test_unreadable_token_file_raises
-    gemrc(:credential_store_1password_service_account_token_file, File.join(@dir, "missing"))
-
-    missing = File.join(@dir, "missing")
-    reason = assert_raises(Errno::ENOENT) { File.read(missing) }.message
-
-    error = assert_raises(Backend::Error) { backend.list("rubygems") }
-    assert_equal "cannot read service account token file #{missing}: #{reason}", error.message
-    assert_empty op_log
-  end
-
-  def test_empty_token_file_raises
-    token_file = File.join(@dir, "token")
-    File.write(token_file, " \n")
-    gemrc(:credential_store_1password_service_account_token_file, token_file)
-
-    error = assert_raises(Backend::Error) { backend.list("rubygems") }
-    assert_equal "service account token file #{token_file} is empty", error.message
-    assert_empty op_log
   end
 
   def test_no_token_by_default
