@@ -28,6 +28,8 @@ Metrics/ClassLength:
 
 Layout/LineLength:
   Max: 120
+  Exclude:
+    - Gemfile
 
 # Matches RubyGems, which defines Gem::CredentialStore in compact style.
 Style/ClassAndModuleChildren:
