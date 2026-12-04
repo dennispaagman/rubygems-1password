@@ -28,6 +28,12 @@ Then select the backend, either in `~/.gemrc`:
 :credential_store: 1password
 ```
 
+which you can append from the shell:
+
+```sh
+echo ":credential_store: 1password" >> ~/.gemrc
+```
+
 or for one shell:
 
 ```sh
