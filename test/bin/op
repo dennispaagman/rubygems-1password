@@ -7,8 +7,10 @@
 require "json"
 require "securerandom"
 
+stdin = $stdin.read
+
 File.open(ENV.fetch("FAKE_OP_LOG"), "a") do |f|
-  f.puts JSON.generate("argv" => ARGV, "token" => ENV.fetch("OP_SERVICE_ACCOUNT_TOKEN", nil))
+  f.puts JSON.generate("argv" => ARGV, "token" => ENV.fetch("OP_SERVICE_ACCOUNT_TOKEN", nil), "stdin" => stdin)
 end
 
 def fail_with(message)
@@ -30,21 +32,34 @@ end
 vault = flag.call("--vault")
 tags = flag.call("--tags")
 format = flag.call("--format")
-args.delete("--reveal")
+reveal = !args.delete("--reveal").nil?
 in_vault = ->(item) { vault.nil? || item["vault"]["id"] == vault || item["vault"]["name"] == vault }
+
+expected_args = { %w[item list] => 2, %w[item get] => 3, %w[item create] => 3, %w[item edit] => 3,
+                  %w[item delete] => 3 }
+arity = expected_args[args[0, 2]]
+fail_with("unexpected arguments: #{ARGV.join(" ")}") if arity && args.size != arity
 
 case args[0, 2]
 when %w[item list]
   items = db.select { |item| in_vault.call(item) }
   items = items.select { |item| item["tags"].any? { |t| t == tags || t.start_with?("#{tags}/") } } if tags
   summary = items.map { |item| item.except("fields") }
-  puts format == "json" ? JSON.generate(summary) : summary.map { |i| i["title"] }
+  # op prints nothing at all, not [], when no item matches.
+  puts format == "json" ? JSON.generate(summary) : summary.map { |i| i["title"] } unless summary.empty?
 when %w[item get]
   item = db.find { |i| i["id"] == args[2] && in_vault.call(i) } or fail_with("\"#{args[2]}\" isn't an item")
+  unless reveal
+    item["fields"] = item["fields"].map do |field|
+      next field unless field["type"] == "CONCEALED" && field.key?("value")
+
+      field.merge("value" => "[use 'op item get #{item["id"]} --reveal' to reveal]")
+    end
+  end
   puts JSON.generate(item)
 when %w[item create]
   fail_with("expected - for piped input") unless args[2] == "-"
-  template = JSON.parse($stdin.read)
+  template = JSON.parse(stdin)
   vault_name = vault || "Private"
   item = template.merge(
     "id" => SecureRandom.hex(13),
@@ -56,7 +71,7 @@ when %w[item create]
   puts JSON.generate(item)
 when %w[item edit]
   item = db.find { |i| i["id"] == args[2] && in_vault.call(i) } or fail_with("\"#{args[2]}\" isn't an item")
-  item.merge!(JSON.parse($stdin.read))
+  item.merge!(JSON.parse(stdin))
   item["updated_at"] = Time.now.utc.strftime("%Y-%m-%dT%H:%M:%S.%NZ")
   save.call
   puts JSON.generate(item)

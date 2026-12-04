@@ -44,9 +44,29 @@ class TestOnePasswordBackend < FakeOpTest
     item = items.first
 
     assert_equal "b", backend.get("rubygems", HOST)
-    assert_includes item["tags"], "work"
-    assert_includes item["tags"], "rubygems/credentials/rubygems"
+    assert_equal ["rubygems/credentials/rubygems", "work"], item["tags"]
     assert_equal "me", item["fields"].find { |f| f["label"] == "owner" }["value"]
+  end
+
+  def test_new_item_is_sent_without_an_id
+    backend.set("rubygems", HOST, "a")
+
+    template = JSON.parse(op_log.find { |entry| entry["argv"][0, 2] == %w[item create] }["stdin"])
+
+    refute template.key?("id")
+  end
+
+  def test_get_reads_the_concealed_value
+    backend.set("rubygems", HOST, "a")
+
+    assert_equal "a", backend.get("rubygems", HOST)
+    assert(op_calls.select { |call| call[0, 2] == %w[item get] }.all? { |call| call.include?("--reveal") })
+  end
+
+  def test_list_filters_by_tag_in_op
+    backend.list("rubygems")
+
+    assert_equal ["--tags", "rubygems/credentials/rubygems"], op_calls.first[2, 2]
   end
 
   def test_secret_never_appears_on_argv
@@ -106,6 +126,18 @@ class TestOnePasswordBackend < FakeOpTest
     assert_empty items
   end
 
+  def test_duplicates_resolve_to_the_first_listed_item
+    backend.set("rubygems", HOST, "first")
+    write_items(items + items.map { |i| i.merge("id" => "dup", "fields" => [i["fields"][0].merge("value" => "dup")]) })
+
+    assert_equal "first", backend.get("rubygems", HOST)
+    assert_equal [HOST], backend.list("rubygems")
+
+    backend.set("rubygems", HOST, "updated")
+
+    assert_equal(%w[updated dup], items.map { |i| i["fields"][0]["value"] })
+  end
+
   def test_delete_all_only_touches_its_service
     backend.set("rubygems", HOST, "a")
     backend.set("rubygems", "https://gems.example.com", "b")
@@ -160,8 +192,21 @@ class TestOnePasswordBackend < FakeOpTest
   def test_unreadable_token_file_raises
     gemrc(:credential_store_1password_service_account_token_file, File.join(@dir, "missing"))
 
+    missing = File.join(@dir, "missing")
+    reason = assert_raises(Errno::ENOENT) { File.read(missing) }.message
+
     error = assert_raises(Backend::Error) { backend.list("rubygems") }
-    assert_match(/cannot read service account token file/, error.message)
+    assert_equal "cannot read service account token file #{missing}: #{reason}", error.message
+    assert_empty op_log
+  end
+
+  def test_empty_token_file_raises
+    token_file = File.join(@dir, "token")
+    File.write(token_file, " \n")
+    gemrc(:credential_store_1password_service_account_token_file, token_file)
+
+    error = assert_raises(Backend::Error) { backend.list("rubygems") }
+    assert_equal "service account token file #{token_file} is empty", error.message
     assert_empty op_log
   end
 
@@ -175,7 +220,7 @@ class TestOnePasswordBackend < FakeOpTest
     ENV["FAKE_OP_FAIL"] = "You are not currently signed in."
 
     error = assert_raises(Backend::Error) { backend.get("rubygems", HOST) }
-    assert_match(/not currently signed in/, error.message)
+    assert_equal "op item list exited with 1: [ERROR] You are not currently signed in.", error.message
   end
 
   def test_missing_op_raises_clear_error
