@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Stand-in for the 1Password CLI, backed by a JSON file at $FAKE_OP_DB.
-# Every invocation's argv and service account token are appended to $FAKE_OP_LOG.
+# Every invocation's argv, service account token and account are appended to $FAKE_OP_LOG.
 
 require "json"
 require "securerandom"
@@ -10,7 +10,8 @@ require "securerandom"
 stdin = $stdin.read
 
 File.open(ENV.fetch("FAKE_OP_LOG"), "a") do |f|
-  f.puts JSON.generate("argv" => ARGV, "token" => ENV.fetch("OP_SERVICE_ACCOUNT_TOKEN", nil), "stdin" => stdin)
+  f.puts JSON.generate("argv" => ARGV, "token" => ENV.fetch("OP_SERVICE_ACCOUNT_TOKEN", nil),
+                       "account" => ENV.fetch("OP_ACCOUNT", nil), "stdin" => stdin)
 end
 
 def fail_with(message)

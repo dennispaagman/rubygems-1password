@@ -16,14 +16,16 @@ require_relative "item"
 #   default vault for new items. Required when using a service account.
 # OP_SERVICE_ACCOUNT_TOKEN::
 #   Read by +op+ itself to use a service account instead of a signed-in account.
-# OP_ACCOUNT::
-#   Read by +op+ itself to pick the account when several are signed in.
+# OP_ACCOUNT, +:credential_store_1password_account:+::
+#   Account to use when several are signed in, as a sign-in address, email
+#   or account ID.
 
 class Gem::CredentialStore::OnePasswordBackend::CLI
   Error = Gem::CredentialStore::OnePasswordBackend::Error
   Item = Gem::CredentialStore::OnePasswordBackend::Item
 
   VAULT_SETTING = :credential_store_1password_vault
+  ACCOUNT_SETTING = :credential_store_1password_account
 
   def list(tag)
     Array(json("item", "list", "--tags", tag)).map { |data| Item.from_h(data) }
@@ -49,6 +51,10 @@ class Gem::CredentialStore::OnePasswordBackend::CLI
     presence(ENV.fetch("RUBYGEMS_1PASSWORD_VAULT", nil)) || presence(setting(VAULT_SETTING))
   end
 
+  def account
+    presence(ENV.fetch("OP_ACCOUNT", nil)) || presence(setting(ACCOUNT_SETTING))
+  end
+
   private
 
   def json(*)
@@ -57,12 +63,16 @@ class Gem::CredentialStore::OnePasswordBackend::CLI
   end
 
   def run(*args, stdin: "")
-    out, err, status = Open3.capture3("op", *args, *vault_args, stdin_data: stdin)
+    out, err, status = Open3.capture3(env, "op", *args, *vault_args, stdin_data: stdin)
     return out if status.success?
 
     raise Error, "op #{args[0, 2].join(" ")} exited with #{status.exitstatus}: #{err.strip}"
   rescue Errno::ENOENT
     raise Error, "the 1Password CLI (op) is not installed or not on PATH"
+  end
+
+  def env
+    account ? { "OP_ACCOUNT" => account } : {}
   end
 
   def vault_args

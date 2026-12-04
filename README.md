@@ -77,6 +77,7 @@ Settings can go in `~/.gemrc` or in the environment. The environment wins.
 ```yaml
 :credential_store: 1password
 :credential_store_1password_vault: Dev Tools
+:credential_store_1password_account: my.1password.com
 ```
 
 If `op` is missing, signed out or the prompt is declined, RubyGems warns and
@@ -90,6 +91,14 @@ falls back to the credentials file.
 The vault to use. If unset, lookups search every vault and new items go to
 `op`'s default vault. Required with a service account.
 
+### Account
+
+- `~/.gemrc`: `:credential_store_1password_account:`
+- Environment: `OP_ACCOUNT`
+
+The account to use when you're signed in to several: its sign-in address
+(such as `my.1password.com`), email or account ID.
+
 ### Service account
 
 - Environment: `OP_SERVICE_ACCOUNT_TOKEN`
@@ -97,12 +106,6 @@ The vault to use. If unset, lookups search every vault and new items go to
 For CI and servers without the 1Password app, set this from your CI secrets to
 use a [service account](https://developer.1password.com/docs/service-accounts/).
 `op` reads it itself. Set a vault too, since service accounts require one.
-
-### Account
-
-- Environment: `OP_ACCOUNT`
-
-Read by `op` itself; picks the account when you're signed in to several.
 
 ## Development
 

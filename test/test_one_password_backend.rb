@@ -171,6 +171,27 @@ class TestOnePasswordBackend < FakeOpTest
     assert_equal "Work", items.first.dig("vault", "name")
   end
 
+  def test_account_from_gemrc
+    gemrc(:credential_store_1password_account, "my.1password.com")
+    backend.set("rubygems", HOST, "a")
+
+    assert(op_log.all? { |entry| entry["account"] == "my.1password.com" })
+  end
+
+  def test_account_environment_wins_over_gemrc
+    gemrc(:credential_store_1password_account, "my.1password.com")
+    ENV["OP_ACCOUNT"] = "work.1password.com"
+    backend.list("rubygems")
+
+    assert_equal "work.1password.com", op_log.first["account"]
+  end
+
+  def test_no_account_by_default
+    backend.list("rubygems")
+
+    assert_nil op_log.first["account"]
+  end
+
   def test_service_account_token_from_environment_reaches_op
     ENV["OP_SERVICE_ACCOUNT_TOKEN"] = "ops_from_env"
     backend.list("rubygems")

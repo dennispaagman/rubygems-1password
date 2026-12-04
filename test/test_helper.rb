@@ -18,19 +18,21 @@ class FakeOpTest < Minitest::Test
   def setup
     @dir = Dir.mktmpdir
     @saved_env = ENV.to_h.slice("PATH", "FAKE_OP_DB", "FAKE_OP_LOG", "FAKE_OP_FAIL", "RUBYGEMS_1PASSWORD_VAULT",
-                                "OP_SERVICE_ACCOUNT_TOKEN")
+                                "OP_SERVICE_ACCOUNT_TOKEN", "OP_ACCOUNT")
     ENV["PATH"] = [FAKE_BIN, ENV.fetch("PATH", nil)].join(File::PATH_SEPARATOR)
     ENV["FAKE_OP_DB"] = File.join(@dir, "db.json")
     ENV["FAKE_OP_LOG"] = File.join(@dir, "argv.log")
     ENV.delete("FAKE_OP_FAIL")
     ENV.delete("RUBYGEMS_1PASSWORD_VAULT")
     ENV.delete("OP_SERVICE_ACCOUNT_TOKEN")
+    ENV.delete("OP_ACCOUNT")
     @settings = {}
     Gem::CredentialStore.reset!
   end
 
   def teardown
-    %w[PATH FAKE_OP_DB FAKE_OP_LOG FAKE_OP_FAIL RUBYGEMS_1PASSWORD_VAULT OP_SERVICE_ACCOUNT_TOKEN].each do |k|
+    %w[PATH FAKE_OP_DB FAKE_OP_LOG FAKE_OP_FAIL RUBYGEMS_1PASSWORD_VAULT OP_SERVICE_ACCOUNT_TOKEN
+       OP_ACCOUNT].each do |k|
       ENV[k] = @saved_env[k]
     end
     @settings.each { |key, value| Gem.configuration[key] = value }

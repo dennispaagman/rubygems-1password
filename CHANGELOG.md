@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - `1password` backend for `Gem::CredentialStore`, storing each credential as
   a tagged API Credential item through the 1Password CLI.
-- Vault setting in `~/.gemrc`, with an environment variable override.
+- Vault and account settings in `~/.gemrc`, with environment variable overrides.
 - Migration guide: revoke existing credentials and sign in again to store new ones in 1Password.
 
 [Unreleased]: https://github.com/dennispaagman/rubygems-1password/compare/v0.1.0...HEAD
