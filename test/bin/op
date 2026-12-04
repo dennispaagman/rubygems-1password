@@ -1,0 +1,70 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Stand-in for the 1Password CLI, backed by a JSON file at $FAKE_OP_DB.
+# Every invocation's argv and service account token are appended to $FAKE_OP_LOG.
+
+require "json"
+require "securerandom"
+
+File.open(ENV.fetch("FAKE_OP_LOG"), "a") do |f|
+  f.puts JSON.generate("argv" => ARGV, "token" => ENV.fetch("OP_SERVICE_ACCOUNT_TOKEN", nil))
+end
+
+def fail_with(message)
+  warn "[ERROR] #{message}"
+  exit 1
+end
+
+fail_with(ENV["FAKE_OP_FAIL"]) if ENV["FAKE_OP_FAIL"]
+
+db_path = ENV.fetch("FAKE_OP_DB")
+db = File.exist?(db_path) ? JSON.parse(File.read(db_path)) : []
+save = -> { File.write(db_path, JSON.generate(db)) }
+
+args = ARGV.dup
+flag = lambda do |name|
+  i = args.index(name)
+  i && args.delete_at(i) && args.delete_at(i)
+end
+vault = flag.call("--vault")
+tags = flag.call("--tags")
+format = flag.call("--format")
+args.delete("--reveal")
+in_vault = ->(item) { vault.nil? || item["vault"]["id"] == vault || item["vault"]["name"] == vault }
+
+case args[0, 2]
+when %w[item list]
+  items = db.select { |item| in_vault.call(item) }
+  items = items.select { |item| item["tags"].any? { |t| t == tags || t.start_with?("#{tags}/") } } if tags
+  summary = items.map { |item| item.except("fields") }
+  puts format == "json" ? JSON.generate(summary) : summary.map { |i| i["title"] }
+when %w[item get]
+  item = db.find { |i| i["id"] == args[2] && in_vault.call(i) } or fail_with("\"#{args[2]}\" isn't an item")
+  puts JSON.generate(item)
+when %w[item create]
+  fail_with("expected - for piped input") unless args[2] == "-"
+  template = JSON.parse($stdin.read)
+  vault_name = vault || "Private"
+  item = template.merge(
+    "id" => SecureRandom.hex(13),
+    "vault" => { "id" => "vault-#{vault_name}", "name" => vault_name },
+    "updated_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%S.%NZ")
+  )
+  db << item
+  save.call
+  puts JSON.generate(item)
+when %w[item edit]
+  item = db.find { |i| i["id"] == args[2] && in_vault.call(i) } or fail_with("\"#{args[2]}\" isn't an item")
+  item.merge!(JSON.parse($stdin.read))
+  item["updated_at"] = Time.now.utc.strftime("%Y-%m-%dT%H:%M:%S.%NZ")
+  save.call
+  puts JSON.generate(item)
+when %w[item delete]
+  before = db.size
+  db.reject! { |i| i["id"] == args[2] && in_vault.call(i) }
+  fail_with("\"#{args[2]}\" isn't an item") if db.size == before
+  save.call
+else
+  fail_with("unknown command: #{ARGV.join(" ")}")
+end

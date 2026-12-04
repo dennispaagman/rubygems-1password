@@ -1,0 +1,45 @@
+plugins:
+  - rubocop-minitest
+  - rubocop-rake
+
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  SuggestExtensions: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+Style/TrailingCommaInHashLiteral:
+  EnforcedStyleForMultiline: comma
+
+Style/Documentation:
+  Enabled: false
+
+Metrics/MethodLength:
+  Max: 15
+
+Metrics/ClassLength:
+  Exclude:
+    - test/**/*
+
+Layout/LineLength:
+  Max: 120
+
+# Matches RubyGems, which defines Gem::CredentialStore in compact style.
+Style/ClassAndModuleChildren:
+  EnforcedStyle: compact
+
+# The credential store protocol has these return true or false.
+Naming/PredicateMethod:
+  AllowedMethods:
+    - set
+    - delete
+    - delete_all
+
+Metrics/AbcSize:
+  Exclude:
+    - test/**/*

@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Round-trips a throwaway credential through real 1Password and removes it.
+# Uses its own service tag, so real RubyGems and Bundler credentials are untouched.
+
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "rubygems/credential_store/backends/1password"
+
+backend = Gem::CredentialStore::OnePasswordBackend.new
+cli = Gem::CredentialStore::OnePasswordBackend::CLI.new
+service = "smoke-test"
+account = "https://smoke-test.invalid"
+
+step = lambda do |label, expected = :any, &block|
+  result = block.call
+  ok = expected == :any || result == expected
+  puts "#{ok ? "ok  " : "FAIL"} #{label}: #{result.inspect}"
+  exit 1 unless ok
+  result
+end
+
+puts "vault: #{cli.vault || "(all vaults / op default)"}"
+puts "service account: #{cli.service_account_token || ENV["OP_SERVICE_ACCOUNT_TOKEN"] ? "yes" : "no"}"
+
+begin
+  step.call("get before set", nil) { backend.get(service, account) }
+  step.call("set", true) { backend.set(service, account, "first-secret") }
+  step.call("get", "first-secret") { backend.get(service, account) }
+  step.call("set again (edit)", true) { backend.set(service, account, "second-secret") }
+  step.call("get after edit", "second-secret") { backend.get(service, account) }
+  step.call("list", [account]) { backend.list(service) }
+ensure
+  step.call("delete_all", true) { backend.delete_all(service) }
+  step.call("list after delete", []) { backend.list(service) }
+end
+
+puts "All good."
