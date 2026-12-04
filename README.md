@@ -11,22 +11,11 @@ A [1Password](https://1password.com) backend for the RubyGems credential store
 
 ## Background
 
-Historically, the API key `gem push` uses has lived in plain text in
-`~/.gem/credentials`, and Bundler's host credentials in plain text in
-`.bundle/config`. Anything that can read your home directory, such as a
-compromised dependency, editor plugin or build script, can lift those keys
-and push a malicious release under your name.
-
-RubyGems and Bundler 4.1.0 (released November 16, 2026) added a credential
-store as one of several
-[defenses against supply chain attacks](https://dev.to/hsbt/whats-new-in-rubygemsbundler-41-part-2-defenses-against-supply-chain-attacks-e70).
-It is off by default. Once enabled, credentials are kept in the operating
-system's keychain (macOS Keychain, the Linux Secret Service or Windows
-Credential Manager) instead of those files. Other tools can be plugged in by
-name: a gem that provides `rubygems/credential_store/backends/<name>` makes
-`<name>` a valid `credential_store` value. This gem is that backend for
-1Password, so your keys sit in a vault you already use and can be unlocked
-with Touch ID.
+RubyGems and Bundler used to store API keys in plain text, in
+`~/.gem/credentials` and `.bundle/config`. Version 4.1 added a
+[credential store](https://dev.to/hsbt/whats-new-in-rubygemsbundler-41-part-2-defenses-against-supply-chain-attacks-e70)
+that keeps them in the OS keychain instead, and lets other gems add backends.
+This gem adds one for 1Password.
 
 ## Requirements
 
