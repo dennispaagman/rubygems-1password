@@ -4,6 +4,11 @@ A [1Password](https://1password.com) backend for the RubyGems credential store
 (`Gem::CredentialStore`). It keeps your RubyGems and Bundler API keys in
 1Password instead of `~/.gem/credentials`.
 
+> [!NOTE]
+> This is an unofficial, community project. It is not affiliated with,
+> endorsed by, or supported by 1Password (AgileBits Inc.). 1Password is a
+> trademark of AgileBits Inc.
+
 ## Requirements
 
 - RubyGems 4.1 or newer (`gem update --system`), or Bundler 4.1 or newer for Bundler credentials
